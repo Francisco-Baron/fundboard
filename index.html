@@ -352,7 +352,7 @@ function deadline(o){
 }
 function urgency(o){
   if(CLOSED_STAGES.indexOf(o.stage) >= 0 || isArchived(o)) return null;
-  if(o.stale) return ["Stale in HubSpot","plain"];
+  if(o.stale) return ["Stale deal (close date passed)","plain"];
   var d = deadline(o); if(!d) return null;
   var n = daysTo(d.date); if(n == null) return null;
   if(d.kind === "end"){
@@ -389,7 +389,12 @@ function trackPill(o){
   if(o.dealStatus === "won") return "Won, signed";
   return "Pipeline";
 }
-function dealUrl(o){ var base = safeUrl(cfg().hubspotDealUrl); return (base && o.dealId) ? base + encodeURIComponent(o.dealId) : null; }
+var DEFAULT_DEAL_URL = "https://hops.provectus.pro/pre-sales/{id}/overview";
+function dealLink(id){
+  var t = safeUrl(cfg().dealUrl || DEFAULT_DEAL_URL); if(!t || !id) return null;
+  var e = encodeURIComponent(id); return t.indexOf("{id}") >= 0 ? t.replace("{id}", e) : t + e;
+}
+function dealUrl(o){ return dealLink(o.dealId); }
 function stageLabel(k){ return k === "handed_off" ? (cfg().handoffLabel || STAGE_LABEL.handed_off) : STAGE_LABEL[k]; }
 function matches(o){
   if(pref.track !== "all" && o.track !== pref.track) return false;
@@ -429,7 +434,7 @@ function card(o){
   var blockers = Array.isArray(o.blockers) ? o.blockers : (o.blockers ? [o.blockers] : []);
   var ev = (Array.isArray(o.evidence) ? o.evidence : []).slice();
   var du = dealUrl(o);
-  if(du && !ev.some(function(l){ return String(l.url || "").indexOf("/record/0-3/") >= 0; })) ev.unshift({ label:"HubSpot deal", url:du });
+  if(du && !ev.some(function(l){ return String(l.url || "").indexOf("/pre-sales/") >= 0; })) ev.unshift({ label:"Hops deal", url:du });
   var cls = "card" + (u && u[1] !== "plain" ? " " + u[1] : "") + (light ? " light" : "");
   return h("article", { class:cls, "data-id":o.id },
     h("div", { class:"top" },
@@ -438,7 +443,7 @@ function card(o){
         u && h("span", { class:"pill " + u[1] }, u[0]),
         h("span", { class:"pill " + aws[1] }, aws[0]),
         o.confidence && h("span", { class:"pill plain" }, "Confidence: " + o.confidence),
-        light && h("span", { class:"pill plain", title:"Built from HubSpot fields only; full research starts at Develop Solution" }, "Light card")),
+        light && h("span", { class:"pill plain", title:"Built from the Hops deal fields only; full research starts at Develop Solution" }, "Light card")),
       h("h3", null, o.customer ? o.customer + ": " : "", o.project || o.dealName || o.id),
       metaBits.length ? h("p", { class:"meta" }, metaBits.join(" · ")) : null),
     h("dl", null,
@@ -515,7 +520,7 @@ function renderBoard(){
     board.append(h("section", null, h("h2", null, stageLabel(k), h("span", { class:"n" }, g.length)), h("div", { class:"cards" }, g.map(card))));
   });
 }
-function dealCell(x){ var base = safeUrl(cfg().hubspotDealUrl); return (base && x.dealId) ? h("a", { href:base + encodeURIComponent(x.dealId), target:"_blank", rel:"noopener noreferrer" }, x.name || x.dealId) : (x.name || ""); }
+function dealCell(x){ var u = dealLink(x.dealId); return u ? h("a", { href:u, target:"_blank", rel:"noopener noreferrer" }, x.name || x.dealId) : (x.name || ""); }
 function listBlock(title, rows, head, cells){
   if(!rows.length) return null;
   return h("details", null, h("summary", null, title + " (" + rows.length + ")"),
