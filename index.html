@@ -342,7 +342,11 @@ async function refresh(quiet){
 // ---------------------------------------------------------------------------
 // CARD LOGIC
 // ---------------------------------------------------------------------------
-function isArchived(o){ return o.dealStatus === "lost" || o.dealStatus === "paused"; }
+function isArchived(o){ return o.dealStatus === "lost" || o.dealStatus === "paused" || !!o.outOfScope; }
+var ANTHROPIC_PATH = {
+  pillar2: ["Anthropic Pillar 2", "Pillar 2 deal kept for an AWS funding review; check the overlap with Anthropic funding"],
+  "aws-path": ["Anthropic to AWS", "Anthropic activation or enablement moving to an AWS deployment; check the overlap with Anthropic funding"]
+};
 function isOpenDeal(o){ return o.dealStatus === "open" && o.dealStageNum >= 2 && o.dealStageNum <= 5; }
 function deadline(o){
   if(o.dealStatus === "open" && o.actBy) return { date:o.actBy, kind:"act" };
@@ -443,6 +447,7 @@ function card(o){
         u && h("span", { class:"pill " + u[1] }, u[0]),
         h("span", { class:"pill " + aws[1] }, aws[0]),
         o.confidence && h("span", { class:"pill plain" }, "Confidence: " + o.confidence),
+        ANTHROPIC_PATH[o.anthropicPath] && h("span", { class:"pill plain", title:ANTHROPIC_PATH[o.anthropicPath][1] }, ANTHROPIC_PATH[o.anthropicPath][0]),
         light && h("span", { class:"pill plain", title:"Built from the Hops deal fields only; full research starts at Develop Solution" }, "Light card")),
       h("h3", null, o.customer ? o.customer + ": " : "", o.project || o.dealName || o.id),
       metaBits.length ? h("p", { class:"meta" }, metaBits.join(" · ")) : null),
@@ -534,12 +539,12 @@ function renderLists(all){
   $("lists").replaceChildren.apply($("lists"), [
     listBlock("Unclassified deals: Technology Platform not set", arr(m.unclassified), ["Deal","Stage","Owner","Amount"], function(x){
       return [h("td", null, dealCell(x)), h("td", null, x.stage || ""), h("td", null, x.owner || ""), h("td", { class:"num" }, money(x.amount))]; }),
-    listBlock("Bedrock watch: Anthropic-led deals with AWS as Tier 2", arr(m.bedrockWatch), ["Deal","Stage","Note"], function(x){
+    listBlock("Bedrock watch: Anthropic deals with AWS as a tier, no AWS deployment named yet", arr(m.bedrockWatch), ["Deal","Stage","Note"], function(x){
       return [h("td", null, dealCell(x)), h("td", null, x.stage || ""), h("td", null, x.note || "")]; }),
     listBlock("Screened out in the last scan", arr(m.excluded), ["Project or deal","Reason"], function(x){
       return [h("td", null, x.project || x.name || ""), h("td", null, x.reason || "")]; }),
-    listBlock("Archived: deals lost or paused", all.filter(isArchived), ["Opportunity","Status","Last change"], function(o){
-      return [h("td", null, (o.customer ? o.customer + ": " : "") + (o.project || o.dealName || o.id)), h("td", null, o.dealStatus), h("td", null, o.lastChange || "")]; })
+    listBlock("Archived: deals lost or paused, and cards out of scope", all.filter(isArchived), ["Opportunity","Status","Last change"], function(o){
+      return [h("td", null, (o.customer ? o.customer + ": " : "") + (o.project || o.dealName || o.id)), h("td", null, o.outOfScope ? "Out of scope: " + o.outOfScope : o.dealStatus), h("td", null, o.lastChange || "")]; })
   ].filter(Boolean));
 }
 
