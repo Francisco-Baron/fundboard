@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Fund Request Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* This file holds no data. The board loads store.json from a private GitHub repo with the
+   viewer's own fine-grained token, kept in this browser's localStorage and never in this file. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --fg:#161b26; --muted:#5d6678; --line:#dfe3ea;
+  --accent:#1f5fd1; --accent-soft:#e6eefc; --on-accent:#ffffff;
+  --crit:#b3261e; --crit-soft:#fbe9e7; --warn:#8a5a00; --warn-soft:#fdf1d8; --good:#1b6b3a; --good-soft:#e2f3e8;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10131a; --surface:#191e28; --fg:#e8ebf1; --muted:#9aa3b5; --line:#2c3443;
+  --accent:#7aa7ff; --accent-soft:#1d2a45; --on-accent:#10131a;
+  --crit:#ff8f86; --crit-soft:#3a1c1a; --warn:#f0c15c; --warn-soft:#352a12; --good:#74d39a; --good-soft:#15301f;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10131a; --surface:#191e28; --fg:#e8ebf1; --muted:#9aa3b5; --line:#2c3443;
+  --accent:#7aa7ff; --accent-soft:#1d2a45; --on-accent:#10131a;
+  --crit:#ff8f86; --crit-soft:#3a1c1a; --warn:#f0c15c; --warn-soft:#352a12; --good:#74d39a; --good-soft:#15301f;
+  color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-size:26px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:17px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:8px}
+h2 .n{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:500}
+h3{font-size:15px;font-weight:600;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-end}
+.hact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--crit)}
+.btn:disabled{opacity:.6;cursor:default}
+.status{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.status.err{color:var(--crit)}
+.status button{font:inherit;font-size:12px;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-family:var(--display);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{color:var(--muted);font-size:13px}
+.tile.crit b{color:var(--crit)}
+.filters{display:flex;flex-direction:column;gap:8px}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.search{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;min-width:200px;flex:0 1 260px}
+.btn:focus-visible,.chip:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#board{display:flex;flex-direction:column;gap:26px}
+section{display:flex;flex-direction:column;gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+@media (max-width:420px){.cards{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.crit{border-left:4px solid var(--crit)}
+.card.warn{border-left:4px solid var(--warn)}
+.card.light{border-style:dashed}
+.top{display:flex;flex-direction:column;gap:6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12px;font-weight:500;border-radius:999px;padding:2px 9px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.plain{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.meta{color:var(--muted);font-size:13px}
+dl{margin:0;display:grid;grid-template-columns:100px 1fr;gap:6px 10px;font-size:13px}
+dt{color:var(--muted)}
+dd{margin:0;min-width:0;overflow-wrap:anywhere}
+ul{margin:0;padding-left:18px}
+.ev{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.ctl label.full{grid-column:1/-1}
+select,textarea{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{resize:vertical;min-height:54px}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 14px;font-size:13px}
+.big{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:14px;align-items:center}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+#lists{display:flex;flex-direction:column;gap:10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:500}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+td,th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal[hidden]{display:none}
+.mbox{background:var(--surface);color:var(--fg);border-radius:12px;padding:20px;max-width:480px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.mbox ol{margin:0;padding-left:20px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.mbox input{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+.mact{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:8px;padding:8px 14px;font-size:13px;z-index:11;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Fund Request Control Center</h1>
+      <p class="sub">AWS partner funding opportunities from the sales pipeline, signed projects and funded follow-ons.</p>
+    </div>
+    <div class="hact">
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+      <button class="btn" id="btnRefresh" type="button">Refresh</button>
+      <button class="btn" id="btnToken" type="button">GitHub</button>
+    </div>
+  </header>
+  <p class="sub" id="scan"></p>
+  <div id="notice" class="note" hidden></div>
+  <div id="bigmsg" class="big" hidden></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="filters" id="filters"></div>
+  <div id="board"></div>
+  <div id="lists"></div>
+  <p class="sub" id="foot"></p>
+</div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------------------------------------------------------------------------
+// CONFIG. Storage is GitHub only: store.json in a PRIVATE repo; every save is a
+// commit made with the viewer's own fine-grained token.
+// ---------------------------------------------------------------------------
+var GITHUB = { owner: "Francisco-Baron", repo: "FundRequestControlCenter", path: "store.json", branch: "main" };
+var API = "https://api.github.com";
+var TOKEN_KEY = "frcc_gh_token";
+var PREF_KEY = "frcc_prefs";
+var SAVE_DEBOUNCE_MS = 1200;
+var REPO_URL = "https://github.com/" + GITHUB.owner + "/" + GITHUB.repo;
+var HISTORY_URL = REPO_URL + "/commits/" + GITHUB.branch + "/" + GITHUB.path;
+
+var STAGE_KEYS = ["new","investigating","recommended","handed_off","in_tfat","dismissed"];
+var STAGE_LABEL = { new:"New", investigating:"Investigating", recommended:"Strategy recommended", handed_off:"Handed off", in_tfat:"In TFAT", dismissed:"Dismissed" };
+var DEAL_STAGES = [[2,"Qualify"],[3,"Develop Solution"],[4,"Finalize Solution"],[5,"Negotiate"]];
+var AWS = { confirmed:["AWS confirmed","good"], likely:["AWS likely","good"], unclear:["AWS unclear","warn"], none:["No AWS signal","plain"] };
+var CLOSED_STAGES = ["in_tfat","dismissed","handed_off"];
+
+// ---------------------------------------------------------------------------
+// UTILITIES
+// ---------------------------------------------------------------------------
+function $(id){ return document.getElementById(id); }
+function h(tag, attrs){
+  var e = document.createElement(tag), k, v;
+  attrs = attrs || {};
+  for(k in attrs){
+    v = attrs[k];
+    if(v == null || v === false) continue;
+    if(k === "class") e.className = v;
+    else if(k.slice(0,2) === "on") e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  var kids = Array.prototype.slice.call(arguments, 2);
+  (function add(list){
+    list.forEach(function(c){
+      if(c == null || c === false || c === "") return;
+      if(Array.isArray(c)) return add(c);
+      e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    });
+  })(kids);
+  return e;
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function nowIso(){ return new Date().toISOString(); }
+function toDay(v){
+  if(!v) return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+  var d = new Date(v); if(isNaN(d)) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function daysTo(v){
+  var d = toDay(v); if(!d) return null;
+  var t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((d - t) / 864e5);
+}
+function fmt(v){ var d = toDay(v); return d ? d.toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }) : "not set"; }
+function money(n){
+  n = Number(n); if(!n || isNaN(n)) return "";
+  if(n >= 1e6) return "$" + (n/1e6).toFixed(n % 1e6 ? 1 : 0) + "M";
+  if(n >= 1e3) return "$" + Math.round(n/1e3) + "K";
+  return "$" + Math.round(n);
+}
+function safeUrl(u){ return /^https:\/\//i.test(String(u || "")) ? String(u) : null; }
+function prefsGet(){ try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch(e){ return {}; } }
+function prefsSet(p){ try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch(e){} }
+
+// ---------------------------------------------------------------------------
+// GITHUB REST (token lives only in this browser)
+// ---------------------------------------------------------------------------
+function getToken(){ try { return localStorage.getItem(TOKEN_KEY) || ""; } catch(e){ return ""; } }
+function setToken(t){ try { if(t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch(e){} }
+function contentsUrl(){ return API + "/repos/" + GITHUB.owner + "/" + GITHUB.repo + "/contents/" + GITHUB.path; }
+async function gh(method, url, body){
+  var res = await fetch(url, {
+    method: method, cache: "no-store",
+    headers: { "Authorization": "Bearer " + getToken(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  var data = null; try { data = await res.json(); } catch(e){}
+  if(!res.ok){
+    var err = new Error(res.status + " " + ((data && data.message) || res.statusText || "GitHub error"));
+    err.status = res.status; if(res.status === 409) err.conflict = true;
+    throw err;
+  }
+  return data;
+}
+function b64utf8(b64){
+  var bin = atob(String(b64).replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+function utf8b64(str){
+  var bytes = new TextEncoder().encode(str), bin = "";
+  for(var i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+async function loadStore(){
+  var d = await gh("GET", contentsUrl() + "?ref=" + encodeURIComponent(GITHUB.branch) + "&_=" + Date.now());
+  var text;
+  if(d && d.content) text = b64utf8(d.content);
+  else if(d && d.git_url){ var blob = await gh("GET", d.git_url); text = b64utf8(blob.content); }   // files over 1 MB
+  else throw new Error("store.json is empty or unreadable");
+  return { store: JSON.parse(text), rev: d.sha };
+}
+async function saveStore(st, sha){
+  var n = ops.length;
+  var body = { branch: GITHUB.branch, message: "board: " + n + " edit" + (n === 1 ? "" : "s"),
+               content: utf8b64(JSON.stringify(st, null, 1) + "\n") };
+  if(sha) body.sha = sha;
+  var d = await gh("PUT", contentsUrl(), body);
+  return { rev: (d && d.content && d.content.sha) || null };
+}
+
+// ---------------------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------------------
+var store = null, rev = null, lastSyncAt = 0;
+var ops = [];                       // team edits not yet confirmed saved: {id, f}
+var saveTimer = null, saving = false, saveError = null, pendingRender = false;
+var pref = Object.assign({ track:"all", deal:0, stale:false, q:"" }, prefsGet());
+
+function cfg(){ return (store && store.config) || {}; }
+function cards(){ return (store && Array.isArray(store.cards)) ? store.cards : []; }
+function find(st, id){ var l = st.cards || []; for(var i=0;i<l.length;i++){ if(l[i].id === id) return l[i]; } return null; }
+function normStore(st){
+  if(!st || typeof st !== "object") st = {};
+  if(!Array.isArray(st.cards)) st.cards = [];
+  if(!st.meta || typeof st.meta !== "object") st.meta = {};
+  if(!st.config || typeof st.config !== "object") st.config = {};
+  st.cards.forEach(function(c){ if(STAGE_KEYS.indexOf(c.stage) < 0) c.stage = "new"; });
+  return st;
+}
+function applyOp(st, op){ var c = find(st, op.id); if(c){ for(var k in op.f) c[k] = op.f[k]; } }
+function patch(id, fields){
+  var f = {};
+  TEAM_FIELDS.forEach(function(k){ if(k in fields) f[k] = fields[k]; });
+  var op = { id: id, f: f };
+  applyOp(store, op); ops.push(op);
+  render(); scheduleSave();
+}
+var TEAM_FIELDS = ["stage","owner","notes","stageChangedAt"];
+
+// ---------------------------------------------------------------------------
+// SAVING (optimistic concurrency: every PUT carries the sha we last read; if the
+// scan committed in between, GitHub answers 409 and we reload, replay and retry)
+// ---------------------------------------------------------------------------
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(flush, SAVE_DEBOUNCE_MS); showStatus(); }
+function outgoing(){
+  var out = clone(store);
+  out.updated = nowIso();
+  out.meta.lastBoardSaveAt = out.updated;
+  out.meta.lastEditCount = ops.length;
+  return out;
+}
+async function resync(){
+  var r = await loadStore();
+  var fresh = normStore(r.store);
+  ops.forEach(function(op){ applyOp(fresh, op); });
+  store = fresh; rev = r.rev; lastSyncAt = Date.now();
+  render();
+}
+async function flush(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if(!ops.length || saving) return;
+  saving = true; saveError = null; showStatus();
+  var sent = ops.length, res;
+  try {
+    try { res = await saveStore(outgoing(), rev); }
+    catch(e){
+      if(e.status === 401 || e.status === 403) throw e;
+      await resync(); sent = ops.length;
+      res = await saveStore(outgoing(), rev);
+    }
+    rev = res.rev || rev; lastSyncAt = Date.now();
+    ops = ops.slice(sent);
+  } catch(e){
+    saveError = e;
+    if(e.status === 401) showTokenDialog("GitHub rejected your token (expired or revoked). Your edits are kept in this tab.");
+    else if(e.status === 403 || e.status === 404) notice("Your token can read the board but not save it. It needs Contents: Read and write on " + GITHUB.repo + ".");
+  } finally {
+    saving = false; showStatus();
+    if(ops.length && !saveError) scheduleSave();
+  }
+}
+function showStatus(){
+  var s = $("status"); s.replaceChildren(); s.className = "status";
+  if(saving) s.append("Saving…");
+  else if(saveError){ s.className = "status err"; s.append("Not saved. ", h("button", { type:"button", onclick:function(){ saveError = null; flush(); } }, "Retry")); }
+  else if(ops.length) s.append("Unsaved changes");
+  else if(lastSyncAt) s.append("Synced " + new Date(lastSyncAt).toLocaleTimeString(undefined, { hour:"2-digit", minute:"2-digit" }));
+}
+async function refresh(quiet){
+  if(saving || !getToken()) return;
+  try {
+    if(ops.length) await flush();
+    if(saveError) return;
+    await resync(); showStatus();
+    if(!quiet) toast("Up to date with GitHub.");
+  } catch(e){
+    if(!quiet) toast("Couldn't refresh: " + e.message);
+    if(e.status === 401) showTokenDialog("Your token was rejected (expired or revoked).");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CARD LOGIC
+// ---------------------------------------------------------------------------
+function isArchived(o){ return o.dealStatus === "lost" || o.dealStatus === "paused"; }
+function isOpenDeal(o){ return o.dealStatus === "open" && o.dealStageNum >= 2 && o.dealStageNum <= 5; }
+function deadline(o){
+  if(o.dealStatus === "open" && o.actBy) return { date:o.actBy, kind:"act" };
+  if(o.track === "followon" && o.endDate) return { date:o.endDate, kind:"end" };
+  if(o.submitBy) return { date:o.submitBy, kind:"submit" };
+  return null;
+}
+function urgency(o){
+  if(CLOSED_STAGES.indexOf(o.stage) >= 0 || isArchived(o)) return null;
+  if(o.stale) return ["Stale in HubSpot","plain"];
+  var d = deadline(o); if(!d) return null;
+  var n = daysTo(d.date); if(n == null) return null;
+  if(d.kind === "end"){
+    if(n < 0) return ["Project ended " + (-n) + "d ago","crit"];
+    if(n <= 14) return ["Ends in " + n + "d","crit"];
+    if(n <= 45) return ["Ends in " + n + "d","warn"];
+    return ["Ends " + fmt(d.date),"plain"];
+  }
+  var verb = d.kind === "act" ? "Act" : "Submit";
+  if(n < 0) return [verb + "-by passed " + (-n) + "d ago","crit"];
+  if(n === 0) return [verb + " today","crit"];
+  if(n <= 7) return [verb + " in " + n + "d", d.kind === "act" ? "crit" : "warn"];
+  if(n <= 14 && d.kind === "act") return ["Act in " + n + "d","warn"];
+  return [verb + " by " + fmt(d.date),"plain"];
+}
+function rank(o){
+  if(o.stale) return 6;
+  var d = deadline(o), n = d ? daysTo(d.date) : null;
+  if(n != null && n < 0 && d.kind !== "end") return 0;
+  if(isOpenDeal(o) && o.dealStageNum >= 3) return 1 + (5 - o.dealStageNum);
+  if(isOpenDeal(o) && o.dealStageNum === 2) return 5;
+  return 4;
+}
+function order(a, b){
+  var r = rank(a) - rank(b); if(r) return r;
+  var da = deadline(a), db = deadline(b);
+  var x = da ? da.date : "9999", y = db ? db.date : "9999";
+  if(x !== y) return x < y ? -1 : 1;
+  return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+}
+function trackPill(o){
+  if(o.track === "followon") return o.followOnOf ? "Follow-on of " + o.followOnOf : "Follow-on funding";
+  if(o.track === "new") return o.dealStatus === "won" ? "Won, signed" : "Signed, not started (Hops)";
+  if(o.dealStatus === "won") return "Won, signed";
+  return "Pipeline";
+}
+function dealUrl(o){ var base = safeUrl(cfg().hubspotDealUrl); return (base && o.dealId) ? base + encodeURIComponent(o.dealId) : null; }
+function stageLabel(k){ return k === "handed_off" ? (cfg().handoffLabel || STAGE_LABEL.handed_off) : STAGE_LABEL[k]; }
+function matches(o){
+  if(pref.track !== "all" && o.track !== pref.track) return false;
+  if(pref.deal && !(isOpenDeal(o) && o.dealStageNum === pref.deal)) return false;
+  if(!pref.stale && o.stale && CLOSED_STAGES.indexOf(o.stage) < 0) return false;
+  if(pref.q){
+    var hay = [o.customer, o.project, o.dealName, o.program, o.dealOwner, o.tfatKey, o.followOnOf].join(" ").toLowerCase();
+    if(hay.indexOf(pref.q.toLowerCase()) < 0) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// RENDER
+// ---------------------------------------------------------------------------
+function link(l){ var u = safeUrl(l && l.url); return u ? h("a", { href:u, target:"_blank", rel:"noopener noreferrer" }, l.label || "Source") : h("span", null, (l && l.label) || ""); }
+function card(o){
+  var u = urgency(o), aws = AWS[o.awsFit] || AWS.unclear, light = o.depth === "light";
+  var owners = Array.isArray(cfg().owners) ? cfg().owners : [];
+  var stageSel = h("select", { id:"st-" + o.id, onchange:function(e){ patch(o.id, { stage:e.target.value, stageChangedAt:nowIso() }); } },
+    STAGE_KEYS.map(function(k){ return h("option", { value:k, selected:o.stage === k }, stageLabel(k)); }));
+  var ownerList = owners.slice(); if(o.owner && ownerList.indexOf(o.owner) < 0) ownerList.push(o.owner);
+  var ownSel = h("select", { id:"ow-" + o.id, onchange:function(e){ patch(o.id, { owner:e.target.value }); } },
+    h("option", { value:"" }, "Unassigned"), ownerList.map(function(v){ return h("option", { value:v, selected:o.owner === v }, v); }));
+  var notes = h("textarea", { id:"nt-" + o.id, placeholder:"Findings, who you spoke to, agreed strategy",
+    onchange:function(e){ if(e.target.value !== (o.notes || "")) patch(o.id, { notes:e.target.value }); } });
+  notes.value = o.notes || "";
+  var metaBits = [
+    money(o.amount),
+    o.dealStageNum && o.dealStatus === "open" ? "Deal stage " + (o.dealStage || o.dealStageNum) : null,
+    o.closeDate && o.dealStatus === "open" ? "closes " + fmt(o.closeDate) : null,
+    o.estStartDate ? "est. start " + fmt(o.estStartDate) : null,
+    o.startDate || o.endDate ? fmt(o.startDate) + " to " + fmt(o.endDate) : null,
+    o.hopsStatus ? "Hops " + o.hopsStatus : null
+  ].filter(Boolean);
+  var contacts = [o.dealOwner && "Deal owner " + o.dealOwner, o.dm && "DM " + o.dm, o.accountOwner && "Account " + o.accountOwner, o.otherContacts].filter(Boolean).join(" · ");
+  var blockers = Array.isArray(o.blockers) ? o.blockers : (o.blockers ? [o.blockers] : []);
+  var ev = (Array.isArray(o.evidence) ? o.evidence : []).slice();
+  var du = dealUrl(o);
+  if(du && !ev.some(function(l){ return String(l.url || "").indexOf("/record/0-3/") >= 0; })) ev.unshift({ label:"HubSpot deal", url:du });
+  var cls = "card" + (u && u[1] !== "plain" ? " " + u[1] : "") + (light ? " light" : "");
+  return h("article", { class:cls, "data-id":o.id },
+    h("div", { class:"top" },
+      h("div", { class:"pills" },
+        h("span", { class:"pill" }, trackPill(o)),
+        u && h("span", { class:"pill " + u[1] }, u[0]),
+        h("span", { class:"pill " + aws[1] }, aws[0]),
+        o.confidence && h("span", { class:"pill plain" }, "Confidence: " + o.confidence),
+        light && h("span", { class:"pill plain", title:"Built from HubSpot fields only; full research starts at Develop Solution" }, "Light card")),
+      h("h3", null, o.customer ? o.customer + ": " : "", o.project || o.dealName || o.id),
+      metaBits.length ? h("p", { class:"meta" }, metaBits.join(" · ")) : null),
+    h("dl", null,
+      h("dt", null, "Recommended"), h("dd", null, h("strong", null, o.program || "To be determined")),
+      o.rationale && h("dt", null, "Why"), o.rationale && h("dd", null, o.rationale),
+      blockers.length ? h("dt", null, "Watch-outs") : null,
+      blockers.length ? h("dd", null, h("ul", null, blockers.map(function(b){ return h("li", null, b); }))) : null,
+      o.nextStep && h("dt", null, "Next step"), o.nextStep && h("dd", null, o.nextStep),
+      o.actByBasis && h("dt", null, "Deadline"), o.actByBasis && h("dd", null, (o.actBy ? fmt(o.actBy) + ": " : "") + o.actByBasis),
+      contacts && h("dt", null, "Contacts"), contacts && h("dd", null, contacts),
+      o.lastChange && h("dt", null, "Last change"), o.lastChange && h("dd", null, o.lastChange)),
+    ev.length ? h("div", { class:"ev" }, ev.map(link)) : null,
+    h("div", { class:"ctl" },
+      h("label", { for:"st-" + o.id }, "Stage", stageSel),
+      h("label", { for:"ow-" + o.id }, "Owner", ownSel),
+      h("label", { class:"full", for:"nt-" + o.id }, o.stage === "dismissed" ? "Notes and dismissal reason" : "Team notes", notes)));
+}
+function tile(n, label, crit){ return h("div", { class:"tile" + (crit && n ? " crit" : "") }, h("b", null, n), h("span", null, label)); }
+function chip(label, pressed, onclick){ return h("button", { class:"chip", type:"button", "aria-pressed":String(!!pressed), onclick:onclick }, label); }
+function setPref(k, v){ pref[k] = v; prefsSet(pref); render(); }
+function isEditing(){ var a = document.activeElement; return !!(a && a.tagName === "TEXTAREA" && a.closest && a.closest("#board")); }
+
+function render(){
+  if(!store) return;
+  if(isEditing()){ pendingRender = true; return; }
+  pendingRender = false;
+  var all = cards(), live = all.filter(function(o){ return !isArchived(o); });
+  var active = live.filter(function(o){ return CLOSED_STAGES.indexOf(o.stage) < 0; });
+  var risk = active.filter(function(o){ var u = urgency(o); return u && u[1] === "crit"; }).length;
+
+  $("tiles").replaceChildren(
+    tile(active.filter(function(o){ return isOpenDeal(o) && o.dealStageNum >= 3 && !o.stale; }).length, "Shape before signature"),
+    tile(risk, "Deadline at risk", true),
+    tile(active.filter(function(o){ return isOpenDeal(o) && o.dealStageNum === 2 && !o.stale; }).length, "Early, at Qualify"),
+    tile(active.filter(function(o){ return o.track === "new" || o.dealStatus === "won"; }).length, "Signed, not started"),
+    tile(active.filter(function(o){ return o.track === "followon"; }).length, "Follow-on reviews"),
+    tile(live.filter(function(o){ return o.stage === "handed_off" || o.stage === "in_tfat"; }).length, "Handed off or in TFAT"));
+
+  var q = h("input", { class:"search", type:"search", placeholder:"Search customer, deal, program", "aria-label":"Search cards", value:pref.q });
+  q.addEventListener("input", function(){ pref.q = q.value.trim(); prefsSet(pref); renderBoard(); });
+  $("filters").replaceChildren(
+    h("div", { class:"frow" },
+      [["all","All"],["pipeline","Pipeline"],["new","Signed (Hops)"],["followon","Follow-on"]].map(function(t){
+        return chip(t[1], pref.track === t[0], function(){ setPref("track", t[0]); }); }),
+      q),
+    h("div", { class:"frow" },
+      chip("Any deal stage", !pref.deal, function(){ setPref("deal", 0); }),
+      DEAL_STAGES.map(function(s){ return chip(s[0] + " " + s[1], pref.deal === s[0], function(){ setPref("deal", s[0]); }); }),
+      chip("Show stale deals", pref.stale, function(){ setPref("stale", !pref.stale); })));
+
+  renderBoard();
+  renderLists(all);
+
+  var m = store.meta || {};
+  $("scan").textContent = "Last scan " + (m.lastRun ? new Date(m.lastRun).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }) : "not recorded") + (m.summary ? " · " + m.summary : "");
+  var rules = safeUrl(cfg().rulesUrl), fp = safeUrl(cfg().fundingPageUrl);
+  $("foot").replaceChildren(
+    "Data: ", h("a", { href:REPO_URL, target:"_blank", rel:"noopener noreferrer" }, GITHUB.repo),
+    " · ", h("a", { href:HISTORY_URL, target:"_blank", rel:"noopener noreferrer" }, "change history"),
+    rules ? [" · ", h("a", { href:rules, target:"_blank", rel:"noopener noreferrer" }, "filter rules")] : null,
+    fp ? [" · ", h("a", { href:fp, target:"_blank", rel:"noopener noreferrer" }, "AWS funding rules")] : null,
+    m.lastBoardSaveAt ? " · Last board edit " + new Date(m.lastBoardSaveAt).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }) : null);
+}
+function renderBoard(){
+  var board = $("board"); board.replaceChildren();
+  var shown = cards().filter(function(o){ return !isArchived(o) && matches(o); });
+  if(!shown.length){
+    board.append(h("div", { class:"empty" }, cards().length ? "No cards match these filters." : "No opportunities yet. The scan adds a card for each AWS deal from Qualify onward, each signed Hops project with AWS potential, and each funded project nearing its end."));
+    return;
+  }
+  STAGE_KEYS.forEach(function(k){
+    var g = shown.filter(function(o){ return o.stage === k; }).sort(order);
+    if(!g.length) return;
+    board.append(h("section", null, h("h2", null, stageLabel(k), h("span", { class:"n" }, g.length)), h("div", { class:"cards" }, g.map(card))));
+  });
+}
+function dealCell(x){ var base = safeUrl(cfg().hubspotDealUrl); return (base && x.dealId) ? h("a", { href:base + encodeURIComponent(x.dealId), target:"_blank", rel:"noopener noreferrer" }, x.name || x.dealId) : (x.name || ""); }
+function listBlock(title, rows, head, cells){
+  if(!rows.length) return null;
+  return h("details", null, h("summary", null, title + " (" + rows.length + ")"),
+    h("div", { class:"scroll" }, h("table", null,
+      h("tr", null, head.map(function(t){ return h("th", null, t); })),
+      rows.map(function(r){ return h("tr", null, cells(r)); }))));
+}
+function renderLists(all){
+  var m = store.meta || {};
+  var arr = function(v){ return Array.isArray(v) ? v : []; };
+  $("lists").replaceChildren.apply($("lists"), [
+    listBlock("Unclassified deals: Technology Platform not set", arr(m.unclassified), ["Deal","Stage","Owner","Amount"], function(x){
+      return [h("td", null, dealCell(x)), h("td", null, x.stage || ""), h("td", null, x.owner || ""), h("td", { class:"num" }, money(x.amount))]; }),
+    listBlock("Bedrock watch: Anthropic-led deals with AWS as Tier 2", arr(m.bedrockWatch), ["Deal","Stage","Note"], function(x){
+      return [h("td", null, dealCell(x)), h("td", null, x.stage || ""), h("td", null, x.note || "")]; }),
+    listBlock("Screened out in the last scan", arr(m.excluded), ["Project or deal","Reason"], function(x){
+      return [h("td", null, x.project || x.name || ""), h("td", null, x.reason || "")]; }),
+    listBlock("Archived: deals lost or paused", all.filter(isArchived), ["Opportunity","Status","Last change"], function(o){
+      return [h("td", null, (o.customer ? o.customer + ": " : "") + (o.project || o.dealName || o.id)), h("td", null, o.dealStatus), h("td", null, o.lastChange || "")]; })
+  ].filter(Boolean));
+}
+
+// ---------------------------------------------------------------------------
+// MESSAGES, TOKEN DIALOG
+// ---------------------------------------------------------------------------
+var toastTimer = null;
+function toast(t){ var el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, 3500); }
+function notice(t){ var n = $("notice"); n.textContent = t || ""; n.hidden = !t; }
+function showBig(msg, retry, connect){
+  var el = $("bigmsg"); el.hidden = false;
+  el.replaceChildren(h("p", null, msg), h("div", { class:"hact" },
+    retry && h("button", { class:"btn", type:"button", onclick:init }, "Retry"),
+    connect && h("button", { class:"btn primary", type:"button", onclick:function(){ showTokenDialog(); } }, "Connect GitHub")));
+}
+function hideModal(){ var m = $("modal"); m.hidden = true; m.replaceChildren(); }
+function showTokenDialog(msg){
+  var m = $("modal"), has = !!getToken();
+  var inp = h("input", { type:"password", id:"tokInput", placeholder:"github_pat_…", autocomplete:"off", "aria-label":"GitHub fine-grained token" });
+  function connect(){ var v = inp.value.trim(); if(!v){ inp.focus(); return; } setToken(v); hideModal(); init(); }
+  inp.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); connect(); } });
+  m.replaceChildren(h("div", { class:"mbox", role:"dialog", "aria-modal":"true", "aria-labelledby":"tokTitle" },
+    h("h3", { id:"tokTitle" }, "Connect to GitHub"),
+    h("p", { class:"sub" }, msg ? msg + " " : "", "This board reads and writes ", h("b", null, GITHUB.owner + "/" + GITHUB.repo), " with a fine-grained token stored only in this browser."),
+    h("ol", null,
+      h("li", null, "Open ", h("a", { href:"https://github.com/settings/personal-access-tokens/new", target:"_blank", rel:"noopener noreferrer" }, "GitHub, new fine-grained token")),
+      h("li", null, "Resource owner: ", h("b", null, GITHUB.owner), ". Repository access: ", h("b", null, "Only select repositories, " + GITHUB.repo)),
+      h("li", null, "Repository permissions: ", h("b", null, "Contents, Read and write")),
+      h("li", null, "Generate it, copy it and paste it below")),
+    inp,
+    h("p", { class:"note" }, "Paste it only on this page. Anyone using this browser profile could use it, so don't connect on a shared computer."),
+    h("div", { class:"mact" },
+      has && h("button", { class:"btn danger", type:"button", onclick:function(){ setToken(""); hideModal(); store = null; ops = []; ["tiles","filters","board","lists","foot"].forEach(function(i){ $(i).replaceChildren(); }); $("scan").textContent = ""; showStatus(); showBig("Disconnected. This browser no longer has access.", false, true); } }, "Disconnect"),
+      h("button", { class:"btn", type:"button", onclick:hideModal }, "Cancel"),
+      h("button", { class:"btn primary", type:"button", onclick:connect }, "Connect"))));
+  m.hidden = false; inp.focus();
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS, BOOT
+// ---------------------------------------------------------------------------
+$("btnRefresh").addEventListener("click", function(){ refresh(false); });
+$("btnToken").addEventListener("click", function(){ showTokenDialog(); });
+$("modal").addEventListener("click", function(e){ if(e.target.id === "modal") hideModal(); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !$("modal").hidden) hideModal(); });
+document.addEventListener("focusout", function(e){ if(e.target && e.target.tagName === "TEXTAREA" && pendingRender) setTimeout(function(){ if(!isEditing()) render(); }, 0); });
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "hidden" && ops.length) flush();
+  if(document.visibilityState === "visible" && store && !ops.length && !saving && Date.now() - lastSyncAt > 60000) refresh(true);
+});
+window.addEventListener("beforeunload", function(e){ if(ops.length){ flush(); e.preventDefault(); e.returnValue = ""; } });
+
+async function init(){
+  $("bigmsg").hidden = true; notice("");
+  $("scan").textContent = "Loading…";
+  try {
+    var r = await loadStore();
+    store = normStore(r.store); rev = r.rev; lastSyncAt = Date.now();
+    render(); showStatus();
+  } catch(e){
+    $("scan").textContent = "";
+    if(e.status === 401){ showBig("GitHub rejected the saved token (expired or revoked).", false, true); showTokenDialog("Your token was rejected."); }
+    else if(e.status === 403 || e.status === 404){ showBig("This token can't open " + GITHUB.owner + "/" + GITHUB.repo + "/" + GITHUB.path + " (" + e.status + "). Check that it has access to that repo with Contents: Read and write.", true, true); }
+    else showBig("Couldn't load the board from GitHub. " + ((e && e.message) || ""), true, false);
+  }
+}
+window.__frcc = { get store(){ return store; }, get ops(){ return ops; }, flush: flush };
+
+if(getToken()) init();
+else { showBig("Connect this board to its GitHub data to get started.", false, true); showTokenDialog(); }
+})();
+</script>
+</body>
+</html>
